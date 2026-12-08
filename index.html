@@ -133,6 +133,14 @@
       }
     }
   </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FAF8F5">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+
 </head>
 <body class="min-h-screen pb-12">
 
