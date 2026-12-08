@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cycle & OPK Strip Notebook Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Patrick Hand (handwritten accent) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            hand: ['"Patrick Hand"', 'cursive'],
+          },
+          colors: {
+            paper: '#fdfbf7',
+            paperLine: '#e6dfd3',
+            paperMargin: '#eab0b0',
+            ink: '#2d2a26',
+            roseHeart: '#e11d48',
+            stripBlue: '#3b82f6',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Notebook paper & spiral styling */
+    body {
+      background-color: #f3efe6;
+      color: #2d2a26;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .notebook-sheet {
+      background-color: #fdfbf7;
+      box-shadow: 0 10px 30px -5px rgba(45, 42, 38, 0.12), 0 2px 8px -2px rgba(45, 42, 38, 0.06);
+      position: relative;
+    }
+
+    /* Spiral rings along left edge on desktop/tablet */
+    .spiral-binding {
+      background-image: radial-gradient(circle at 14px 18px, #57534e 5px, #292524 6px, transparent 7px),
+                        linear-gradient(90deg, #d6d3d1 0px, #a8a29e 6px, transparent 7px);
+      background-size: 28px 36px;
+      background-repeat: repeat-y;
+    }
+
+    /* Simulated OPK Strip */
+    .opk-strip {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+      min-width: 170px;
+      max-width: 230px;
+      width: 100%;
+    }
+    .opk-sample-pad {
+      width: 26%;
+      height: 100%;
+      background: #f8fafc;
+      border-right: 1px dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 3px;
+      font-size: 7px;
+      font-weight: 700;
+      color: #475569;
+      letter-spacing: 0.3px;
+    }
+    .opk-window {
+      width: 44%;
+      height: 100%;
+      background: #fffafa;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 0 6px;
+      position: relative;
+    }
+    .opk-line-c {
+      width: 3px;
+      height: 18px;
+      border-radius: 1px;
+      background-color: #be123c; /* Control line always dark */
+    }
+    .opk-line-t {
+      width: 3px;
+      height: 18px;
+      border-radius: 1px;
+      background-color: #be123c;
+      transition: opacity 0.2s ease;
+    }
+    .opk-handle {
+      width: 30%;
+      height: 100%;
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #1d4ed8 100%);
+      color: white;
+      font-size: 8px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+
+    /* Print optimization */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .notebook-sheet {
+        box-shadow: none !important;
+        border: 1px solid #d6d3d1 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- Top Utility Header (No Print) -->
+  <header class="no-print bg-white/90 backdrop-blur border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg shadow-sm">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-stone-800 leading-tight">Cycle &amp; OPK Strip Logbook</h1>
+          <p class="text-xs text-stone-500">Auto-saved locally on your device</p>
+        </div>
+      </div>
+
+      <!-- Cycle Selector & Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-stone-100 rounded-xl p-1 border border-stone-200">
+          <label for="cycleSelect" class="sr-only">Select Cycle</label>
+          <select id="cycleSelect" onchange="switchCycle(this.value)" class="bg-transparent text-sm font-semibold text-stone-800 px-2.5 py-1 rounded-lg focus:outline-none cursor-pointer"></select>
+          <button onclick="openNewCycleModal()" title="Start New Cycle" class="ml-1 px-2.5 py-1 text-xs font-semibold bg-white text-rose-600 hover:bg-rose-50 rounded-lg shadow-sm border border-stone-200 transition">
+            + New Cycle
+          </button>
+        </div>
+
+        <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl border border-stone-200 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export CSV
+        </button>
+
+        <button onclick="window.print()" class="px-3 py-1.5 text-xs font-medium bg-stone-800 hover:bg-stone-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print Log
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-5 space-y-5">
+
+    <!-- Smart Guidance & Progesterone Timing Banner -->
+    <div id="smartBanner" class="no-print rounded-2xl p-4 border shadow-sm transition-all"></div>
+
+    <!-- Summary Cards Row -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-sm">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Cycle Day 1 Start</span>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <input type="date" id="cd1DateInput" onchange="updateStartDate(this.value)" class="text-sm sm:text-base font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 w-full focus:outline-none focus:border-rose-400" />
+        </div>
+        <p id="currentCdSummary" class="text-xs text-stone-500 mt-1.5">Today: —</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-sm">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Peak LH &amp; DPO</span>
+        <div id="peakSummary" class="mt-1 text-base sm:text-lg font-bold text-stone-800">Not detected yet</div>
+        <p id="dpoSummary" class="text-xs text-stone-500 mt-1">Mark Peak LH or ratio ≥ 1.0</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-sm">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Progesterone Window</span>
+        <div id="progSummary" class="mt-1 text-base sm:text-lg font-bold text-amber-700">Wait for Ovulation</div>
+        <p id="progSubSummary" class="text-xs text-stone-500 mt-1">Start 3–4 days after Peak LH</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-sm">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Intimacy Log</span>
+        <div id="heartSummary" class="mt-1 text-base sm:text-lg font-bold text-rose-600 flex items-center gap-1.5">
+          <span>0</span> <span class="text-sm font-medium text-stone-600">days logged</span>
+        </div>
+        <p id="fertileHeartSummary" class="text-xs text-stone-500 mt-1">Tap heart column to mark</p>
+      </div>
+    </section>
+
+    <!-- Collapsible LH Progression Chart -->
+    <section class="no-print bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-stone-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <h2 class="text-sm font-bold text-stone-800">LH T/C Ratio Progression Curve</h2>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-stone-500">
+          <span class="hidden sm:inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-500 inline-block"></span> T/C Ratio</span>
+          <span class="hidden sm:inline-flex items-center gap-1"><span class="w-3 h-0.5 border-t border-dashed border-amber-500 inline-block"></span> Positive Threshold (1.0)</span>
+          <button onclick="toggleChart()" id="toggleChartBtn" class="text-rose-600 font-semibold hover:underline">Hide Chart</button>
+        </div>
+      </div>
+      <div id="chartContainer" class="p-4">
+        <div class="relative w-full h-44 sm:h-52">
+          <canvas id="lhChartCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPIRAL NOTEBOOK LOGBOOK -->
+    <section class="notebook-sheet rounded-2xl border border-stone-300 overflow-hidden">
+      <!-- Left Spiral Margin Accent -->
+      <div class="spiral-binding pl-7 sm:pl-9">
+        <!-- Notebook Top Header -->
+        <div class="px-4 sm:px-6 pt-5 pb-3 border-b-2 border-rose-200/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 id="notebookTitle" class="font-hand text-3xl sm:text-4xl font-bold text-stone-800 tracking-wide">CYCLE #1</h2>
+            <span id="notebookDateRange" class="text-xs sm:text-sm font-medium text-stone-500 bg-amber-50/80 px-2.5 py-1 rounded-full border border-amber-200/70"></span>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button onclick="addExtraDays(5)" class="px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl border border-amber-200 transition">
+              + Add 5 Days
+            </button>
+            <button onclick="confirmClearCycle()" class="px-3 py-1.5 text-xs font-medium text-stone-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+              Clear Entries
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Legend Bar -->
+        <div class="px-4 sm:px-6 py-2 bg-amber-50/40 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-600">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Period Flow</span>
+            <span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold">P4</span> Progesterone (Endometrin)</span>
+            <span class="inline-flex items-center gap-1"><span class="text-rose-600 text-sm leading-none">♥</span> Intimacy</span>
+          </div>
+          <span class="text-stone-400 italic">Tip: Tap "+ Test" on any day to log multiple LH strips &amp; times</span>
+        </div>
+
+        <!-- Responsive Table Wrapper -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-stone-400/70 text-stone-700 font-hand text-lg sm:text-xl tracking-wide bg-stone-100/40">
+                <th class="py-2 px-2.5 sm:px-3 border-r border-stone-300 w-16 text-center">CD</th>
+                <th class="py-2 px-2.5 sm:px-3 border-r border-stone-300 w-20 text-center">DATE</th>
+                <th class="py-2 px-2.5 sm:px-3 border-r border-stone-300 w-24 text-center">TIME</th>
+                <th class="py-2 px-3 sm:px-4 border-r border-stone-300 min-w-[290px]">OPK STRIP / PERIOD / RATIO</th>
+                <th class="py-2 px-2.5 border-r border-stone-300 w-16 text-center" title="Intimacy">♥</th>
+                <th class="py-2 px-3 min-w-[160px]">NOTES / BBT</th>
+              </tr>
+            </thead>
+            <tbody id="notebookBody" class="divide-y divide-stone-300/70 text-sm">
+              <!-- Rows dynamically rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Notebook Footer -->
+        <div class="px-4 sm:px-6 py-4 bg-stone-50/60 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+          <span>LH Testing Guide: Start CD 8–10 • Peak LH triggers ovulation ~24–36 hrs later • Start Progesterone 3–4 days after Peak LH</span>
+          <button onclick="addExtraDays(5)" class="no-print font-semibold text-rose-600 hover:underline">+ Add More Cycle Days</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Add / Edit OPK Test Strip -->
+  <div id="testModal" class="fixed inset-0 z-50 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-stone-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div>
+          <h3 id="testModalTitle" class="text-base font-bold text-stone-800">Log OPK Test Strip</h3>
+          <p id="testModalSubtitle" class="text-xs text-stone-500">Cycle Day —</p>
+        </div>
+        <button onclick="closeTestModal()" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="testForm" onsubmit="saveTestEntry(event)" class="space-y-4">
+        <input type="hidden" id="modalDayIndex" />
+        <input type="hidden" id="modalTestId" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Test Time (24h or AM/PM)</label>
+            <input type="time" id="modalTime" required class="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl focus:outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">T/C Ratio (e.g. 0.25, 1.15)</label>
+            <input type="number" step="0.01" min="0" max="5" id="modalRatio" placeholder="0.25" oninput="updateModalStripPreview()" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl focus:outline-none focus:border-rose-500" />
+          </div>
+        </div>
+
+        <!-- Quick Preset Ratios -->
+        <div>
+          <span class="block text-[11px] font-medium text-stone-500 mb-1.5">Or tap a quick visual level:</span>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="setQuickRatio(0.15)" class="py-1.5 px-2 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600">Faint (0.15)</button>
+            <button type="button" onclick="setQuickRatio(0.45)" class="py-1.5 px-2 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700">Rising (0.45)</button>
+            <button type="button" onclick="setQuickRatio(1.05)" class="py-1.5 px-2 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800">High (1.05)</button>
+            <button type="button" onclick="setQuickRatio(1.45)" class="py-1.5 px-2 text-xs font-bold rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700">Peak (1.45)</button>
+          </div>
+        </div>
+
+        <!-- Live Visual Strip Preview -->
+        <div class="bg-stone-50 p-3 rounded-xl border border-stone-200 flex flex-col items-center gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Simulated Strip Preview</span>
+          <div class="opk-strip" style="max-width: 240px; height: 28px;">
+            <div class="opk-sample-pad">← MAX</div>
+            <div class="opk-window">
+              <div id="modalPreviewT" class="opk-line-t" style="opacity: 0.25;"></div>
+              <div class="opk-line-c"></div>
+            </div>
+            <div class="opk-handle">LH</div>
+          </div>
+          <div id="modalResultBadge" class="text-xs font-bold text-stone-600">Low (0.25)</div>
+        </div>
+
+        <!-- Manual Peak Override Checkbox -->
+        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/80 cursor-pointer">
+          <input type="checkbox" id="modalIsPeak" class="w-4 h-4 text-rose-600 rounded focus:ring-rose-500" />
+          <span class="text-xs font-semibold text-rose-900">Mark this test as my LH Peak (triggers DPO &amp; Progesterone countdown)</span>
+        </label>
+
+        <!-- Optional Strip Photo Upload -->
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Optional: Attach Real Strip Photo</label>
+          <input type="file" id="modalPhotoInput" accept="image/*" onchange="handlePhotoUpload(event)" class="block w-full text-xs text-stone-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200" />
+          <div id="modalPhotoPreviewWrap" class="hidden mt-2 relative">
+            <img id="modalPhotoPreview" alt="Uploaded test strip" class="w-full h-14 object-cover rounded-lg border border-stone-300" />
+            <button type="button" onclick="clearModalPhoto()" class="mt-1 text-[11px] text-rose-600 font-semibold hover:underline">Remove photo</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+          <button type="button" id="deleteTestBtn" onclick="deleteCurrentTest()" class="hidden px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl">
+            Delete Test
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeTestModal()" class="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-sm">Save Strip</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: New Cycle -->
+  <div id="newCycleModal" class="fixed inset-0 z-50 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-4">
+      <h3 class="text-base font-bold text-stone-800">Start a New Cycle</h3>
+      <p class="text-xs text-stone-500">Your previous cycles remain saved in the top dropdown menu.</p>
+      <form onsubmit="createNewCycle(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Cycle Label</label>
+          <input type="text" id="newCycleName" required placeholder="e.g., Cycle #2" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Cycle Day 1 (First Day of Full Flow)</label>
+          <input type="date" id="newCycleDate" required class="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeNewCycleModal()" class="px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">Create Cycle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation / Toast Message Box (Never uses alert/confirm) -->
+  <div id="confirmBox" class="fixed inset-0 z-50 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-stone-800">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-stone-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmBox()" class="px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl">Cancel</button>
+        <button id="confirmYesBtn" class="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-stone-800 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition-opacity"></div>
+
+  <script>
+    // =========================================================
+    // STATE MANAGEMENT & LOCAL STORAGE PERSISTENCE
+    // =========================================================
+    const STORAGE_KEY = 'opk_notebook_tracker_v1';
+    let appState = {
+      activeCycleId: 'cycle-1',
+      cycles: []
+    };
+    let currentModalPhotoData = null;
+    let chartVisible = true;
+
+    // Helper: format YYYY-MM-DD cleanly in local time
+    function parseLocalDate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(isoStr, offset) {
+      const dt = parseLocalDate(isoStr);
+      dt.setDate(dt.getDate() + offset);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatShortDate(isoStr) {
+      const dt = parseLocalDate(isoStr);
+      return `${dt.getMonth() + 1}/${dt.getDate()}`;
+    }
+
+    function formatDisplayDate(isoStr) {
+      const dt = parseLocalDate(isoStr);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    // Build default initial cycle starting Dec 3, 2026 (CD 1)
+    function createInitialCycleData() {
+      const startDate = '2026-12-03';
+      const days = [];
+      for (let i = 0; i < 30; i++) {
+        days.push({
+          cd: i + 1,
+          period: i === 0 ? 'medium' : (i === 1 ? 'heavy' : 'none'),
+          heart: false,
+          progesterone: false,
+          note: i === 0 ? 'CD 1 — Full flow started' : (i === 7 ? 'Start LH testing (FMU/AM)' : ''),
+          tests: []
+        });
+      }
+      return {
+        id: 'cycle-1',
+        name: 'CYCLE #1',
+        startDate,
+        days
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.cycles) && parsed.cycles.length > 0) {
+            appState = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      appState = {
+        activeCycleId: 'cycle-1',
+        cycles: [createInitialCycleData()]
+      };
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Storage full — consider removing large strip photos.');
+      }
+    }
+
+    function getActiveCycle() {
+      return appState.cycles.find(c => c.id === appState.activeCycleId) || appState.cycles[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================
+    // ANALYSIS HELPERS (PEAK LH, DPO, PROGESTERONE TIMING)
+    // =========================================================
+    function analyzeCycle(cycle) {
+      let peakCd = null;
+      let peakRatio = 0;
+
+      // Check explicit manual peak flag first, otherwise highest ratio >= 1.0
+      cycle.days.forEach(day => {
+        day.tests.forEach(t => {
+          const r = parseFloat(t.ratio) || 0;
+          if (t.isPeak) {
+            if (peakCd === null || r >= peakRatio) {
+              peakCd = day.cd;
+              peakRatio = r;
+            }
+          }
+        });
+      });
+
+      if (peakCd === null) {
+        cycle.days.forEach(day => {
+          day.tests.forEach(t => {
+            const r = parseFloat(t.ratio) || 0;
+            if (r >= 1.0 && r > peakRatio) {
+              peakCd = day.cd;
+              peakRatio = r;
+            }
+          });
+        });
+      }
+
+      // Estimated ovulation day is typically Peak LH CD + 1
+      const estOvulationCd = peakCd !== null ? peakCd + 1 : null;
+      // Safe progesterone start window: 3-4 days after Peak LH (i.e., ~2-3 DPO)
+      const progStartCd = peakCd !== null ? peakCd + 3 : null;
+      const pregTestCd = estOvulationCd !== null ? estOvulationCd + 12 : null;
+
+      // Determine today's CD relative to cycle startDate
+      const today = new Date();
+      const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const diffMs = parseLocalDate(todayIso) - parseLocalDate(cycle.startDate);
+      const todayCd = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+
+      const totalHearts = cycle.days.filter(d => d.heart).length;
+      const fertileHearts = peakCd !== null
+        ? cycle.days.filter(d => d.heart && d.cd >= Math.max(1, peakCd - 4) && d.cd <= peakCd + 1).length
+        : 0;
+
+      return {
+        peakCd,
+        peakRatio,
+        estOvulationCd,
+        progStartCd,
+        pregTestCd,
+        todayCd,
+        totalHearts,
+        fertileHearts
+      };
+    }
+
+    function classifyRatio(ratioVal, isPeak) {
+      const r = parseFloat(ratioVal);
+      if (isPeak || (!isNaN(r) && r >= 1.25)) {
+        return { label: 'PEAK', cls: 'bg-rose-100 text-rose-800 border-rose-300' };
+      }
+      if (!isNaN(r) && r >= 0.85) {
+        return { label: 'HIGH', cls: 'bg-amber-100 text-amber-800 border-amber-300' };
+      }
+      if (!isNaN(r) && r >= 0.45) {
+        return { label: 'RISING', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+      }
+      return { label: 'LOW', cls: 'bg-stone-100 text-stone-600 border-stone-200' };
+    }
+
+    // =========================================================
+    // RENDERING UI
+    // =========================================================
+    function renderAll() {
+      const cycle = getActiveCycle();
+      const stats = analyzeCycle(cycle);
+
+      // Update Cycle Dropdown
+      const select = document.getElementById('cycleSelect');
+      select.innerHTML = appState.cycles.map(c =>
+        `<option value="${c.id}" ${c.id === cycle.id ? 'selected' : ''}>${c.name} (${formatShortDate(c.startDate)})</option>`
+      ).join('');
+
+      // Update Top Inputs & Titles
+      document.getElementById('cd1DateInput').value = cycle.startDate;
+      document.getElementById('notebookTitle').textContent = cycle.name;
+      const endDate = addDays(cycle.startDate, cycle.days.length - 1);
+      document.getElementById('notebookDateRange').textContent = `${formatDisplayDate(cycle.startDate)} – ${formatDisplayDate(endDate)}`;
+
+      // Summary Card 1: Current CD
+      if (stats.todayCd >= 1 && stats.todayCd <= 45) {
+        document.getElementById('currentCdSummary').textContent = `Today is Cycle Day ${stats.todayCd}`;
+      } else if (stats.todayCd < 1) {
+        document.getElementById('currentCdSummary').textContent = `Starts in ${Math.abs(stats.todayCd - 1)} day(s)`;
+      } else {
+        document.getElementById('currentCdSummary').textContent = `${cycle.days.length} days tracked`;
+      }
+
+      // Summary Card 2: Peak LH & DPO
+      if (stats.peakCd !== null) {
+        const peakDateStr = formatShortDate(addDays(cycle.startDate, stats.peakCd - 1));
+        document.getElementById('peakSummary').textContent = `CD ${stats.peakCd} (${peakDateStr})`;
+        if (stats.todayCd > stats.estOvulationCd) {
+          const currentDpo = stats.todayCd - stats.estOvulationCd;
+          document.getElementById('dpoSummary').textContent = `Currently ~${currentDpo} DPO • Test around CD ${stats.pregTestCd}`;
+        } else {
+          document.getElementById('dpoSummary').textContent = `Est. Ovulation: CD ${stats.estOvulationCd} (${formatShortDate(addDays(cycle.startDate, stats.estOvulationCd - 1))})`;
+        }
+      } else {
+        document.getElementById('peakSummary').textContent = 'Not detected yet';
+        document.getElementById('dpoSummary').textContent = 'Start testing around CD 8–10';
+      }
+
+      // Summary Card 3: Progesterone Window
+      if (stats.progStartCd !== null) {
+        const pDate = formatShortDate(addDays(cycle.startDate, stats.progStartCd - 1));
+        document.getElementById('progSummary').textContent = `Start CD ${stats.progStartCd} (${pDate})`;
+        document.getElementById('progSummary').className = 'mt-1 text-base sm:text-lg font-bold text-purple-700';
+        document.getElementById('progSubSummary').textContent = '3 days post-Peak (safe after ovulation)';
+      } else {
+        document.getElementById('progSummary').textContent = 'Hold until Ovulation';
+        document.getElementById('progSummary').className = 'mt-1 text-base sm:text-lg font-bold text-amber-700';
+        document.getElementById('progSubSummary').textContent = 'Start 3–4 days after Peak LH';
+      }
+
+      // Summary Card 4: Hearts
+      document.getElementById('heartSummary').innerHTML = `<span>${stats.totalHearts}</span> <span class="text-sm font-medium text-stone-600">${stats.totalHearts === 1 ? 'day' : 'days'} logged</span>`;
+      if (stats.peakCd !== null) {
+        document.getElementById('fertileHeartSummary').textContent = `${stats.fertileHearts} in peak fertile window`;
+      } else {
+        document.getElementById('fertileHeartSummary').textContent = 'Tap heart column on any day';
+      }
+
+      // Smart Guidance Banner
+      renderSmartBanner(cycle, stats);
+
+      // Render Notebook Rows
+      renderNotebookRows(cycle, stats);
+
+      // Render Chart
+      if (chartVisible) {
+        drawRatioChart(cycle, stats);
+      }
+    }
+
+    function renderSmartBanner(cycle, stats) {
+      const banner = document.getElementById('smartBanner');
+      if (stats.peakCd === null) {
+        const startTestDate = formatShortDate(addDays(cycle.startDate, 7)); // CD 8
+        const peakEstStart = formatShortDate(addDays(cycle.startDate, 10)); // CD 11
+        banner.className = 'no-print rounded-2xl p-3.5 sm:p-4 border border-amber-200 bg-amber-50/90 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        banner.innerHTML = `
+          <div class="text-xs sm:text-sm">
+            <span class="font-bold">At-Home Cycle Roadmap:</span> Rest &amp; save strips during CD 1–7. Begin daily LH testing around <span class="font-semibold underline">CD 8 (${startTestDate})</span>, watch for your surge around <span class="font-semibold">CD 11–15 (${peakEstStart}+)</span>, and wait <span class="font-semibold">3–4 days after Peak LH</span> before starting leftover progesterone.
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 border border-amber-200 whitespace-nowrap self-start sm:self-center">Phase 1: Follicular</span>
+        `;
+      } else {
+        const progDate = formatShortDate(addDays(cycle.startDate, stats.progStartCd - 1));
+        const testDate = formatShortDate(addDays(cycle.startDate, stats.pregTestCd - 1));
+        banner.className = 'no-print rounded-2xl p-3.5 sm:p-4 border border-purple-200 bg-purple-50/90 text-purple-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        banner.innerHTML = `
+          <div class="text-xs sm:text-sm">
+            <span class="font-bold">Peak LH Detected on CD ${stats.peakCd}!</span> Ovulation occurs ~24–36 hrs later (est. <span class="font-semibold">CD ${stats.estOvulationCd}</span>). Safe window to start progesterone is <span class="font-bold underline">CD ${stats.progStartCd} (${progDate})</span>, and take a home pregnancy test around <span class="font-semibold">CD ${stats.pregTestCd} (${testDate})</span> (12 DPO).
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 border border-purple-200 whitespace-nowrap self-start sm:self-center">Luteal Support Ready</span>
+        `;
+      }
+    }
+
+    function renderNotebookRows(cycle, stats) {
+      const tbody = document.getElementById('notebookBody');
+      const rowsHtml = cycle.days.map((day, idx) => {
+        const rowDateIso = addDays(cycle.startDate, idx);
+        const shortDate = formatShortDate(rowDateIso);
+        const isToday = day.cd === stats.todayCd;
+        const isPeakDay = day.cd === stats.peakCd;
+        const isEstOvDay = day.cd === stats.estOvulationCd;
+        const isProgStartDay = day.cd === stats.progStartCd;
+        const dpoNum = (stats.estOvulationCd !== null && day.cd > stats.estOvulationCd) ? (day.cd - stats.estOvulationCd) : null;
+
+        // Period dot & styling
+        const hasPeriod = day.period && day.period !== 'none';
+        const periodDot = hasPeriod
+          ? `<span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 mr-1" title="Period: ${day.period}"></span>`
+          : '';
+
+        // Highlight date badge if Peak or Today
+        let dateHighlight = 'text-stone-700';
+        if (isPeakDay) dateHighlight = 'bg-rose-200/80 text-rose-950 font-bold px-1.5 py-0.5 rounded';
+        else if (isToday) dateHighlight = 'bg-amber-200/80 text-amber-950 font-bold px-1.5 py-0.5 rounded';
+
+        // Time column (stacked times for multiple tests)
+        const timeHtml = day.tests.length > 0
+          ? day.tests.map(t => `<div class="h-7 flex items-center justify-center font-mono text-xs text-stone-700">${t.time}</div>`).join('')
+          : `<div class="text-stone-400 text-xs">—</div>`;
+
+        // Strip / Period / Ratio column
+        let centerHtml = '';
+
+        // Period indicator bar if marked as period and no tests yet
+        if (hasPeriod && day.tests.length === 0) {
+          const flowLabels = { spotting: 'SPOTTING', light: 'PERIOD (LIGHT)', medium: 'PERIOD (MEDIUM)', heavy: 'PERIOD (HEAVY)' };
+          centerHtml += `
+            <div class="flex items-center justify-between gap-2 py-1 px-2.5 rounded-lg bg-rose-50/90 border border-rose-200/80 mb-1.5">
+              <span class="font-hand text-base tracking-wider text-rose-800 font-bold">${flowLabels[day.period] || 'PERIOD'}</span>
+              <span class="text-[11px] text-rose-600">CD ${day.cd}</span>
+            </div>
+          `;
+        }
+
+        // Render each test strip on this day
+        if (day.tests.length > 0) {
+          centerHtml += `<div class="space-y-1.5 mb-1.5">` + day.tests.map(t => {
+            const ratioNum = parseFloat(t.ratio);
+            const tOpacity = isNaN(ratioNum) ? 0.25 : Math.min(1, Math.max(0.12, ratioNum * 0.85));
+            const badge = classifyRatio(t.ratio, t.isPeak);
+            const ratioText = !isNaN(ratioNum) ? ratioNum.toFixed(2) : '—';
+
+            const stripGraphic = t.photo
+              ? `<img src="${t.photo}" alt="Strip" class="h-6 w-44 object-cover rounded border border-stone-300" />`
+              : `<div class="opk-strip">
+                  <div class="opk-sample-pad">← MAX</div>
+                  <div class="opk-window">
+                    <div class="opk-line-t" style="opacity: ${tOpacity};"></div>
+                    <div class="opk-line-c"></div>
+                  </div>
+                  <div class="opk-handle">LH</div>
+                </div>`;
+
+            return `
+              <div onclick="openTestModal(${idx}, '${t.id}')" title="Click to edit test" class="group flex items-center justify-between gap-2 cursor-pointer hover:bg-amber-50/80 p-1 rounded-lg transition">
+                ${stripGraphic}
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-hand text-base font-bold text-stone-800 w-9 text-right">${ratioText}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${badge.cls}">${badge.label}</span>
+                </div>
+              </div>
+            `;
+          }).join('') + `</div>`;
+        }
+
+        // Action pills row (Add Test, Period Cycle Toggle, Progesterone Toggle)
+        const periodBtnLabel = hasPeriod ? `Flow: ${day.period}` : 'Period';
+        const periodBtnCls = hasPeriod
+          ? 'bg-rose-100 text-rose-800 border-rose-300 font-semibold'
+          : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-100';
+
+        const progBtnCls = day.progesterone
+          ? 'bg-purple-100 text-purple-800 border-purple-300 font-bold'
+          : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-100';
+
+        const milestoneTags = [
+          isPeakDay ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">★ PEAK LH</span>` : '',
+          isEstOvDay ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">OVULATION</span>` : '',
+          isProgStartDay ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-600 text-white">START P4</span>` : '',
+          dpoNum !== null ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-stone-700 text-white">${dpoNum} DPO</span>` : ''
+        ].filter(Boolean).join(' ');
+
+        centerHtml += `
+          <div class="no-print flex flex-wrap items-center gap-1.5 pt-0.5">
+            <button onclick="openTestModal(${idx}, null)" class="px-2 py-0.5 text-[11px] font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md transition">
+              + Test
+            </button>
+            <button onclick="cyclePeriodFlow(${idx})" class="px-2 py-0.5 text-[11px] border rounded-md capitalize transition ${periodBtnCls}">
+              ${periodBtnLabel}
+            </button>
+            <button onclick="toggleProgesterone(${idx})" class="px-2 py-0.5 text-[11px] border rounded-md transition ${progBtnCls}" title="Toggle Progesterone (Endometrin)">
+              ${day.progesterone ? '✓ Progesterone' : '+ P4'}
+            </button>
+            ${milestoneTags}
+          </div>
+          ${milestoneTags ? `<div class="hidden print:flex flex-wrap gap-1 mt-1">${milestoneTags}</div>` : ''}
+        `;
+
+        // Heart Column
+        const heartBtn = day.heart
+          ? `<button onclick="toggleHeart(${idx})" title="Remove heart" class="text-rose-600 hover:scale-110 transition-transform text-xl leading-none">♥</button>`
+          : `<button onclick="toggleHeart(${idx})" title="Mark intimacy" class="no-print text-stone-300 hover:text-rose-400 transition-colors text-lg leading-none">♡</button>`;
+
+        // Row background highlight for Today or Peak
+        let rowBg = idx % 2 === 0 ? 'bg-transparent' : 'bg-stone-50/40';
+        if (isToday) rowBg = 'bg-amber-50/60';
+        if (isPeakDay) rowBg = 'bg-rose-50/50';
+
+        return `
+          <tr class="${rowBg} hover:bg-amber-50/40 transition-colors align-top">
+            <td class="py-2.5 px-2 border-r border-stone-300 text-center font-hand text-lg font-bold text-stone-800 whitespace-nowrap">
+              ${periodDot}${day.cd}
+            </td>
+            <td class="py-2.5 px-2 border-r border-stone-300 text-center font-hand text-base whitespace-nowrap">
+              <span class="${dateHighlight}">${shortDate}</span>
+            </td>
+            <td class="py-2.5 px-2 border-r border-stone-300 text-center align-middle">
+              ${timeHtml}
+            </td>
+            <td class="py-2 px-3 border-r border-stone-300">
+              ${centerHtml}
+            </td>
+            <td class="py-2.5 px-2 border-r border-stone-300 text-center align-middle">
+              ${heartBtn}
+            </td>
+            <td class="py-2 px-2.5 align-middle">
+              <input type="text" value="${escapeHtml(day.note || '')}" onchange="updateDayNote(${idx}, this.value)" placeholder="Notes, BBT, PdG..." class="w-full bg-transparent text-xs text-stone-700 placeholder-stone-300 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-300 rounded px-1.5 py-1" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // =========================================================
+    // INTERACTIVE DAY ACTIONS
+    // =========================================================
+    function cyclePeriodFlow(dayIdx) {
+      const cycle = getActiveCycle();
+      const order = ['none', 'spotting', 'light', 'medium', 'heavy'];
+      const current = cycle.days[dayIdx].period || 'none';
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      cycle.days[dayIdx].period = next;
+      saveState();
+      renderAll();
+    }
+
+    function toggleHeart(dayIdx) {
+      const cycle = getActiveCycle();
+      cycle.days[dayIdx].heart = !cycle.days[dayIdx].heart;
+      saveState();
+      renderAll();
+    }
+
+    function toggleProgesterone(dayIdx) {
+      const cycle = getActiveCycle();
+      cycle.days[dayIdx].progesterone = !cycle.days[dayIdx].progesterone;
+      saveState();
+      renderAll();
+    }
+
+    function updateDayNote(dayIdx, val) {
+      const cycle = getActiveCycle();
+      cycle.days[dayIdx].note = val;
+      saveState();
+    }
+
+    function updateStartDate(newDate) {
+      if (!newDate) return;
+      const cycle = getActiveCycle();
+      cycle.startDate = newDate;
+      saveState();
+      renderAll();
+      showToast('Updated Cycle Day 1 date');
+    }
+
+    function addExtraDays(count) {
+      const cycle = getActiveCycle();
+      const startCd = cycle.days.length + 1;
+      for (let i = 0; i < count; i++) {
+        cycle.days.push({
+          cd: startCd + i,
+          period: 'none',
+          heart: false,
+          progesterone: false,
+          note: '',
+          tests: []
+        });
+      }
+      saveState();
+      renderAll();
+      showToast(`Added ${count} more days to logbook`);
+    }
+
+    // =========================================================
+    // OPK TEST STRIP MODAL LOGIC
+    // =========================================================
+    function openTestModal(dayIdx, testId) {
+      const cycle = getActiveCycle();
+      const day = cycle.days[dayIdx];
+      const dateStr = formatShortDate(addDays(cycle.startDate, dayIdx));
+
+      document.getElementById('modalDayIndex').value = dayIdx;
+      document.getElementById('modalTestId').value = testId || '';
+      document.getElementById('testModalSubtitle').textContent = `Cycle Day ${day.cd} (${dateStr})`;
+      currentModalPhotoData = null;
+      document.getElementById('modalPhotoInput').value = '';
+      document.getElementById('modalPhotoPreviewWrap').classList.add('hidden');
+
+      if (testId) {
+        const existing = day.tests.find(t => t.id === testId);
+        document.getElementById('testModalTitle').textContent = 'Edit OPK Test Strip';
+        document.getElementById('modalTime').value = existing.time;
+        document.getElementById('modalRatio').value = existing.ratio;
+        document.getElementById('modalIsPeak').checked = !!existing.isPeak;
+        document.getElementById('deleteTestBtn').classList.remove('hidden');
+        if (existing.photo) {
+          currentModalPhotoData = existing.photo;
+          document.getElementById('modalPhotoPreview').src = existing.photo;
+          document.getElementById('modalPhotoPreviewWrap').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('testModalTitle').textContent = 'Add OPK Test Strip';
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('modalTime').value = `${hh}:${mm}`;
+        document.getElementById('modalRatio').value = '';
+        document.getElementById('modalIsPeak').checked = false;
+        document.getElementById('deleteTestBtn').classList.add('hidden');
+      }
+
+      updateModalStripPreview();
+      document.getElementById('testModal').classList.remove('hidden');
+    }
+
+    function closeTestModal() {
+      document.getElementById('testModal').classList.add('hidden');
+    }
+
+    function setQuickRatio(val) {
+      document.getElementById('modalRatio').value = val.toFixed(2);
+      if (val >= 1.35) {
+        document.getElementById('modalIsPeak').checked = true;
+      }
+      updateModalStripPreview();
+    }
+
+    function updateModalStripPreview() {
+      const ratioVal = parseFloat(document.getElementById('modalRatio').value);
+      const isPeak = document.getElementById('modalIsPeak').checked;
+      const tLine = document.getElementById('modalPreviewT');
+      const badgeEl = document.getElementById('modalResultBadge');
+
+      const opacity = isNaN(ratioVal) ? 0.2 : Math.min(1, Math.max(0.12, ratioVal * 0.85));
+      tLine.style.opacity = opacity;
+
+      const info = classifyRatio(ratioVal, isPeak);
+      badgeEl.textContent = isNaN(ratioVal) ? 'Enter ratio or pick level above' : `${info.label} (T/C: ${ratioVal.toFixed(2)})`;
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        // Resize image gently via canvas so localStorage stays light
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 480;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentModalPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+          document.getElementById('modalPhotoPreview').src = currentModalPhotoData;
+          document.getElementById('modalPhotoPreviewWrap').classList.remove('hidden');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearModalPhoto() {
+      currentModalPhotoData = null;
+      document.getElementById('modalPhotoInput').value = '';
+      document.getElementById('modalPhotoPreviewWrap').classList.add('hidden');
+    }
+
+    function saveTestEntry(e) {
+      e.preventDefault();
+      const dayIdx = parseInt(document.getElementById('modalDayIndex').value, 10);
+      const testId = document.getElementById('modalTestId').value;
+      const timeVal = document.getElementById('modalTime').value || '12:00';
+      const ratioRaw = document.getElementById('modalRatio').value;
+      const ratioVal = ratioRaw !== '' ? parseFloat(ratioRaw).toFixed(2) : '';
+      const isPeak = document.getElementById('modalIsPeak').checked;
+
+      const cycle = getActiveCycle();
+      const day = cycle.days[dayIdx];
+
+      // If user explicitly marks Peak here, clear previous peak flags in this cycle so only one Peak day stands out
+      if (isPeak) {
+        cycle.days.forEach(d => d.tests.forEach(t => { t.isPeak = false; }));
+      }
+
+      if (testId) {
+        const idx = day.tests.findIndex(t => t.id === testId);
+        if (idx !== -1) {
+          day.tests[idx] = {
+            ...day.tests[idx],
+            time: timeVal,
+            ratio: ratioVal,
+            isPeak,
+            photo: currentModalPhotoData
+          };
+        }
+      } else {
+        day.tests.push({
+          id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          time: timeVal,
+          ratio: ratioVal,
+          isPeak,
+          photo: currentModalPhotoData
+        });
+      }
+
+      // Sort tests chronologically within the day
+      day.tests.sort((a, b) => a.time.localeCompare(b.time));
+
+      saveState();
+      closeTestModal();
+      renderAll();
+      showToast('OPK test strip saved');
+    }
+
+    function deleteCurrentTest() {
+      const dayIdx = parseInt(document.getElementById('modalDayIndex').value, 10);
+      const testId = document.getElementById('modalTestId').value;
+      const cycle = getActiveCycle();
+      cycle.days[dayIdx].tests = cycle.days[dayIdx].tests.filter(t => t.id !== testId);
+      saveState();
+      closeTestModal();
+      renderAll();
+      showToast('Test strip removed');
+    }
+
+    // =========================================================
+    // MULTI-CYCLE MANAGEMENT & CLEAR CONFIRMATION
+    // =========================================================
+    function switchCycle(cycleId) {
+      appState.activeCycleId = cycleId;
+      saveState();
+      renderAll();
+    }
+
+    function openNewCycleModal() {
+      const nextNum = appState.cycles.length + 1;
+      document.getElementById('newCycleName').value = `CYCLE #${nextNum}`;
+      const today = new Date();
+      const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      document.getElementById('newCycleDate').value = iso;
+      document.getElementById('newCycleModal').classList.remove('hidden');
+    }
+
+    function closeNewCycleModal() {
+      document.getElementById('newCycleModal').classList.add('hidden');
+    }
+
+    function createNewCycle(e) {
+      e.preventDefault();
+      const name = document.getElementById('newCycleName').value.trim().toUpperCase() || `CYCLE #${appState.cycles.length + 1}`;
+      const startDate = document.getElementById('newCycleDate').value;
+      const days = [];
+      for (let i = 0; i < 30; i++) {
+        days.push({
+          cd: i + 1,
+          period: i === 0 ? 'medium' : 'none',
+          heart: false,
+          progesterone: false,
+          note: '',
+          tests: []
+        });
+      }
+      const newId = 'cycle-' + Date.now();
+      appState.cycles.push({ id: newId, name, startDate, days });
+      appState.activeCycleId = newId;
+      saveState();
+      closeNewCycleModal();
+      renderAll();
+      showToast(`Started ${name}`);
+    }
+
+    function confirmClearCycle() {
+      const cycle = getActiveCycle();
+      document.getElementById('confirmTitle').textContent = `Clear All Entries in ${cycle.name}?`;
+      document.getElementById('confirmMessage').textContent = 'This will erase all logged OPK tests, period markers, hearts, and notes for this cycle so you can start with a blank page.';
+      document.getElementById('confirmYesBtn').onclick = function() {
+        cycle.days.forEach(d => {
+          d.period = 'none';
+          d.heart = false;
+          d.progesterone = false;
+          d.note = '';
+          d.tests = [];
+        });
+        saveState();
+        closeConfirmBox();
+        renderAll();
+        showToast('Cycle entries cleared');
+      };
+      document.getElementById('confirmBox').classList.remove('hidden');
+    }
+
+    function closeConfirmBox() {
+      document.getElementById('confirmBox').classList.add('hidden');
+    }
+
+    // =========================================================
+    // LH RATIO PROGRESSION CHART (RESPONSIVE CANVAS)
+    // =========================================================
+    function toggleChart() {
+      chartVisible = !chartVisible;
+      const container = document.getElementById('chartContainer');
+      const btn = document.getElementById('toggleChartBtn');
+      if (chartVisible) {
+        container.classList.remove('hidden');
+        btn.textContent = 'Hide Chart';
+        drawRatioChart(getActiveCycle(), analyzeCycle(getActiveCycle()));
+      } else {
+        container.classList.add('hidden');
+        btn.textContent = 'Show Chart';
+      }
+    }
+
+    function drawRatioChart(cycle, stats) {
+      const canvas = document.getElementById('lhChartCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const pad = { top: 18, right: 16, bottom: 26, left: 34 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      // Gather max ratio per CD
+      const points = [];
+      let maxVal = 1.6;
+      cycle.days.forEach(d => {
+        if (d.tests.length > 0) {
+          const validRatios = d.tests.map(t => parseFloat(t.ratio)).filter(n => !isNaN(n));
+          if (validRatios.length > 0) {
+            const topRatio = Math.max(...validRatios);
+            if (topRatio > maxVal) maxVal = Math.ceil(topRatio * 10) / 10 + 0.2;
+            points.push({ cd: d.cd, val: topRatio, isPeak: d.cd === stats.peakCd });
+          }
+        }
+      });
+
+      const totalDays = cycle.days.length;
+
+      // Grid lines (Y-axis: 0, 0.5, 1.0, 1.5)
+      ctx.font = '10px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      [0, 0.5, 1.0, 1.5].forEach(tick => {
+        if (tick > maxVal) return;
+        const y = pad.top + plotH - (tick / maxVal) * plotH;
+        ctx.beginPath();
+        ctx.strokeStyle = tick === 1.0 ? '#f59e0b' : '#e7e5e4';
+        ctx.lineWidth = tick === 1.0 ? 1.2 : 1;
+        if (tick === 1.0) ctx.setLineDash([4, 4]);
+        else ctx.setLineDash([]);
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = tick === 1.0 ? '#b45309' : '#78716c';
+        ctx.fillText(tick.toFixed(1), pad.left - 6, y);
+      });
+      ctx.setLineDash([]);
+
+      // X-axis labels (every 2 or 3 days depending on screen width)
+      const step = W < 480 ? 4 : 2;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#78716c';
+      for (let cd = 1; cd <= totalDays; cd += step) {
+        const x = pad.left + ((cd - 1) / Math.max(1, totalDays - 1)) * plotW;
+        ctx.fillText(`CD${cd}`, x, pad.top + plotH + 8);
+      }
+
+      if (points.length === 0) {
+        ctx.fillStyle = '#a8a29e';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Log OPK test ratios in your notebook below to plot your LH surge curve', pad.left + plotW / 2, pad.top + plotH / 2);
+        return;
+      }
+
+      // Draw connecting line & gradient fill
+      ctx.beginPath();
+      points.forEach((pt, i) => {
+        const x = pad.left + ((pt.cd - 1) / Math.max(1, totalDays - 1)) * plotW;
+        const y = pad.top + plotH - (pt.val / maxVal) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Draw data points
+      points.forEach(pt => {
+        const x = pad.left + ((pt.cd - 1) / Math.max(1, totalDays - 1)) * plotW;
+        const y = pad.top + plotH - (pt.val / maxVal) * plotH;
+
+        ctx.beginPath();
+        ctx.arc(x, y, pt.isPeak ? 5.5 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = pt.isPeak ? '#e11d48' : '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#e11d48';
+        ctx.stroke();
+
+        if (pt.isPeak || pt.val >= 0.85) {
+          ctx.fillStyle = '#9f1239';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pt.val.toFixed(2), x, y - 14);
+        }
+      });
+    }
+
+    // =========================================================
+    // CSV EXPORT
+    // =========================================================
+    function exportCSV() {
+      const cycle = getActiveCycle();
+      const headers = ['Cycle', 'CD', 'Date', 'Period', 'Test_Times', 'TC_Ratios', 'Peak_LH', 'Progesterone_Taken', 'Intimacy_Heart', 'Notes'];
+      const rows = [headers.join(',')];
+
+      cycle.days.forEach((d, idx) => {
+        const dateStr = addDays(cycle.startDate, idx);
+        const times = d.tests.map(t => t.time).join(' | ');
+        const ratios = d.tests.map(t => t.ratio || '').join(' | ');
+        const hasPeak = d.tests.some(t => t.isPeak || parseFloat(t.ratio) >= 1.25) ? 'Yes' : 'No';
+        const noteSafe = `"${(d.note || '').replace(/"/g, '""')}"`;
+        rows.push([
+          `"${cycle.name}"`,
+          d.cd,
+          dateStr,
+          d.period || 'none',
+          `"${times}"`,
+          `"${ratios}"`,
+          hasPeak,
+          d.progesterone ? 'Yes' : 'No',
+          d.heart ? 'Yes' : 'No',
+          noteSafe
+        ].join(','));
+      });
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${cycle.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_log.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported CSV logbook');
+    }
+
+    // =========================================================
+    // INITIALIZE ON LOAD & HANDLE RESIZE
+    // =========================================================
+    window.addEventListener('load', () => {
+      loadState();
+      renderAll();
+    });
+
+    window.addEventListener('resize', () => {
+      if (chartVisible) {
+        const cycle = getActiveCycle();
+        drawRatioChart(cycle, analyzeCycle(cycle));
+      }
+    });
+  </script>
+</body>
+</html>
